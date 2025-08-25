@@ -5,6 +5,7 @@ import com.procesor.interfaces.DataObject;
 import com.procesor.interfaces.Repository;
 import com.procesor.util.Converter;
 
+import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
@@ -18,7 +19,6 @@ import java.util.stream.Stream;
 public class FileBasedRepository implements Repository {
 
     private final Path root;
-    private final Map<String, InMemoryDataObject> localCache = new ConcurrentHashMap<>();
 
     public FileBasedRepository(Path root) {
         this.root = root;
@@ -28,17 +28,19 @@ public class FileBasedRepository implements Repository {
         return Converter.CharStreamToString(s);
     }
 
-    public Map<String, InMemoryDataObject> getMap() {
-        return localCache;
-    }
-
     @Override
     public Optional<DataObject> findById(String id) {
 
-        InMemoryDataObject inMem = localCache.get(id);
+        Path fileName = root.resolve(id + ".txt");
 
-        if (inMem != null)
-            return Optional.of(inMem);
+        try(BufferedReader br = Files.newBufferedReader(fileName)){
+            String line = br.readLine();
+            if(line != null){
+                return Optional.of(new InMemoryDataObject(id, line, false));
+            }
+        }catch (IOException e){
+            System.out.println("Error occured while reading file with Id: " + id);
+        }
 
         return Optional.empty();
     }
@@ -46,12 +48,19 @@ public class FileBasedRepository implements Repository {
     @Override
     public void save(DataObject obj) {
 
-        // Update file and local cache as well
         try {
-            Files.createDirectories(root);
             Path file = root.resolve(obj.getId() + ".txt");
             Files.writeString(file, obj.getData(), StandardCharsets.UTF_8);
-            localCache.put(obj.getId(), new InMemoryDataObject(obj.getId(), obj.getData(), obj.isCompressed()));
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    @Override
+    public void deleteById(String id) {
+        Path data = root.resolve(id + ".txt");
+        try {
+            Files.deleteIfExists(data);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
@@ -62,19 +71,7 @@ public class FileBasedRepository implements Repository {
         try {
             Files.createDirectories(root);
             Path file = root.resolve(id + ".txt");
-            Files.writeString(file, text, StandardCharsets.UTF_8);
-            localCache.put(id, new InMemoryDataObject(id, text, compressed));
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
-    }
-
-    @Override
-    public void deleteById(String id) {
-        localCache.remove(id);
-        Path data = root.resolve(id + ".txt");
-        try {
-            Files.deleteIfExists(data);
+            Files.writeString(file, text,StandardCharsets.UTF_8);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }

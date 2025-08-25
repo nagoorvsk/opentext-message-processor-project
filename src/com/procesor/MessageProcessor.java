@@ -45,13 +45,13 @@ public class MessageProcessor implements MessageSequence {
     @Override
     public Stream<Message> getMessages() {
         List<Message> messages = List.of(
-                new InputMessage("1", COMPRESS),
-                new InputMessage("2", DECOMPRESS),
-                new InputMessage("1", COMPRESS),
-                new InputMessage("3", COMPRESS),
+//                new InputMessage("1", COMPRESS),
+//                new InputMessage("2", DECOMPRESS),
+//                new InputMessage("1", COMPRESS),
+//                new InputMessage("3", COMPRESS),
                 new InputMessage("4", DELETE),
                 new InputMessage("4", COMPRESS),
-                new InputMessage("4", DECOMPRESS),
+               // new InputMessage("4", DECOMPRESS),
                 new InputMessage("4", DELETE),
                 new InputMessage("4", DECOMPRESS));
         return messages.stream();

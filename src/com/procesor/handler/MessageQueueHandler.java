@@ -3,11 +3,13 @@ package com.procesor.handler;
 import com.procesor.interfaces.DataObject;
 import com.procesor.interfaces.Message;
 import com.procesor.interfaces.Repository;
+import com.procesor.model.InMemoryDataObject;
 import com.procesor.model.MessageBuffer;
 import com.procesor.repository.FileBasedRepository;
 import com.procesor.util.Converter;
 import com.procesor.util.RunLengthCodec;
 
+import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -36,9 +38,6 @@ public class MessageQueueHandler {
                 bufferMessages.computeIfAbsent(message.dataObjectId(), key -> new MessageBuffer());
         boolean execute = false;                                // To invoke thread to process the queue...
 
-        if (messageBuffer.isDeleted())                          // DELETE message is received on particular ObjectId,so no further operations are allowed
-            return;
-
         messageBuffer.getMessageQueue().addLast(message);       // Always enqueue the message...
 
         if (!messageBuffer.isActive()) {                        // Validate if it is being consumed by any thread...
@@ -47,8 +46,8 @@ public class MessageQueueHandler {
         }
 
         if (execute) {
-            executor.execute(() ->
-                    processMessage(message.dataObjectId(), messageBuffer));
+           executor.execute(() ->
+                   processMessage(message.dataObjectId(), messageBuffer));
         }
     }
 
@@ -66,10 +65,7 @@ public class MessageQueueHandler {
 
             if (message == null) {
                 messageBuffer.setActive(false);
-
-                if (!messageBuffer.isDeleted()) {
-                    bufferMessages.remove(key, messageBuffer);
-                }
+                bufferMessages.remove(key, messageBuffer);
                 return;
             }
 
@@ -78,41 +74,31 @@ public class MessageQueueHandler {
                 case CREATE -> {
                     // No operation performed as requested...
                 }
+
                 case DELETE -> {
-                    repository.deleteById(key);
-                    synchronized (messageBuffer) {
-                        messageBuffer.getMessageQueue().clear();
-                        messageBuffer.setActive(false);
-                        messageBuffer.setDeleted(true);
+                    try {
+                        repository.deleteById(key);
+                        bufferMessages.remove(key, messageBuffer);
+                        System.out.println("Deleted object with ID: " + key);
+                    } catch (RuntimeException e) {
+                        System.out.println("Error deleting object with ID: " + key);
                     }
-                    bufferMessages.remove(key, messageBuffer);
-                    System.out.println("Deleted object with ID: " + key);
                     return;
                 }
+
                 case COMPRESS -> {
-                    DataObject obj = repository.findById(key)
-                            .orElseThrow(() -> new IllegalStateException("Object is not available with ID: " + key));
-                    if (!obj.isCompressed()) {                              // Validate if data object is already compressed
-                        String encoded = RunLengthCodec.encode(obj.getData());
-                        obj.setData(Converter.stringToCharStream(encoded));
-                        obj.setCompressed(true);
-                        repository.save(obj);
-                        System.out.println("Encoding is Complete: " + obj.getData());
-                    }else {
-                        System.out.println("Data object is already Encoded: " + obj.getData());
+                    Optional<DataObject> obj = repository.findById(key);
+                    if (obj.isPresent()) {
+                        String encodedData = RunLengthCodec.encode(obj.get().getData());
+                        repository.save(new InMemoryDataObject(key,encodedData,true));
                     }
                 }
+
                 case DECOMPRESS -> {
-                    DataObject obj = repository.findById(key)
-                            .orElseThrow(() -> new IllegalStateException("Object is not available with ID: " + key));
-                    if(obj.isCompressed()) {                                // Validate if data object is already decompressed
-                        String decoded = RunLengthCodec.decode(obj.getData());
-                        obj.setData(Converter.stringToCharStream(decoded));
-                        obj.setCompressed(false);
-                        repository.save(obj);
-                        System.out.println("Decoding is Complete: " + obj.getData());
-                    }else  {
-                        System.out.println("Data object is already Decompressed: " + obj.getData());
+                    Optional<DataObject> obj = repository.findById(key);
+                    if (obj.isPresent()) {
+                        String encodedData = RunLengthCodec.decode(obj.get().getData());
+                        repository.save(new InMemoryDataObject(key,encodedData,true));
                     }
                 }
             }

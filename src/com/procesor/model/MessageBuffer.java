@@ -9,7 +9,6 @@ public class MessageBuffer {
 
     private final Deque<Message> messageQueue = new ArrayDeque<>();
     private boolean isActive = false;
-    private boolean isDeleted = false;
 
     public Deque<Message> getMessageQueue() {
         return messageQueue;
@@ -21,13 +20,5 @@ public class MessageBuffer {
 
     public void setActive(boolean active) {
         isActive = active;
-    }
-
-    public boolean isDeleted() {
-        return isDeleted;
-    }
-
-    public void setDeleted(boolean deleted) {
-        isDeleted = deleted;
     }
 }

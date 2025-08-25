@@ -4,7 +4,7 @@ import com.procesor.interfaces.DataObject;
 
 import java.util.stream.Stream;
 
-public final class InMemoryDataObject implements DataObject {
+public class InMemoryDataObject implements DataObject {
     private final String id;
     private String data;
     private volatile boolean compressed;
