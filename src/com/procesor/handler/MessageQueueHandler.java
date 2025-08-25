@@ -98,7 +98,7 @@ public class MessageQueueHandler {
                     Optional<DataObject> obj = repository.findById(key);
                     if (obj.isPresent()) {
                         String encodedData = RunLengthCodec.decode(obj.get().getData());
-                        repository.save(new InMemoryDataObject(key,encodedData,true));
+                        repository.save(new InMemoryDataObject(key,encodedData,false));
                     }
                 }
             }
