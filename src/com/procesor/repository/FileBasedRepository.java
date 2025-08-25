@@ -66,7 +66,7 @@ public class FileBasedRepository implements Repository {
         }
     }
 
-    public void addData(String id, Stream<Character> data, boolean compressed) {
+    public void addData(String id, Stream<Character> data) {
         String text = fromCharStream(data);
         try {
             Files.createDirectories(root);

@@ -45,22 +45,22 @@ public class MessageProcessor implements MessageSequence {
     @Override
     public Stream<Message> getMessages() {
         List<Message> messages = List.of(
-//                new InputMessage("1", COMPRESS),
-//                new InputMessage("2", DECOMPRESS),
-//                new InputMessage("1", COMPRESS),
-//                new InputMessage("3", COMPRESS),
+                new InputMessage("1", COMPRESS),
+                new InputMessage("2", DECOMPRESS),
+                new InputMessage("1", COMPRESS),
+                new InputMessage("3", COMPRESS),
                 new InputMessage("4", DELETE),
                 new InputMessage("4", COMPRESS),
-               // new InputMessage("4", DECOMPRESS),
+                new InputMessage("4", DECOMPRESS),
                 new InputMessage("4", DELETE),
                 new InputMessage("4", DECOMPRESS));
         return messages.stream();
     }
 
     public void addMessageToFile(FileBasedRepository repo){
-        repo.addData("1", Converter.stringToCharStream("AAabBBBCccDDdddDDEEE"), false);
-        repo.addData("2", Converter.stringToCharStream("Hel2o3Wo3rld"), true);
-        repo.addData("3", Converter.stringToCharStream("AABBCCDDEEFFGGHHIIJJKKLL"), false);
-        repo.addData("4", Converter.stringToCharStream("abcd"), false);
+        repo.addData("1", Converter.stringToCharStream("AAabBBBCccDDdddDDEEE"));
+        repo.addData("2", Converter.stringToCharStream("Hel2o3Wo3rld"));
+        repo.addData("3", Converter.stringToCharStream("AABBCCDDEEFFGGHHIIJJKKLL"));
+        repo.addData("4", Converter.stringToCharStream("abcd"));
     }
 }
